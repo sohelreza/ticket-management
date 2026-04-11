@@ -10,30 +10,49 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await req.json();
-  const { title, description } = body;
+  try {
+    const body = await req.json();
+    const { title, description } = body;
 
-  if (!title || !description) {
+    if (!title || !description) {
+      return NextResponse.json(
+        { error: "Title and description are required" },
+        { status: 400 },
+      );
+    }
+
+    if (title.length > 200) {
+      return NextResponse.json(
+        { error: "Title must be under 200 characters" },
+        { status: 400 },
+      );
+    }
+
+    // AI classification
+    const { category, priority } = await classifyTicket(title, description);
+
+    const validPriorities = ["LOW", "MEDIUM", "HIGH", "URGENT"];
+    const safePriority = validPriorities.includes(priority)
+      ? priority
+      : "MEDIUM";
+
+    const ticket = await prisma.ticket.create({
+      data: {
+        title: title.trim(),
+        description: description.trim(),
+        category,
+        priority: safePriority as "LOW" | "MEDIUM" | "HIGH" | "URGENT",
+        createdById: session.user.id,
+      },
+    });
+
+    return NextResponse.json(ticket, { status: 201 });
+  } catch {
     return NextResponse.json(
-      { error: "Title and description are required" },
-      { status: 400 },
+      { error: "Failed to create ticket" },
+      { status: 500 },
     );
   }
-
-  // AI classification
-  const { category, priority } = await classifyTicket(title, description);
-
-  const ticket = await prisma.ticket.create({
-    data: {
-      title,
-      description,
-      category,
-      priority: priority as "LOW" | "MEDIUM" | "HIGH" | "URGENT",
-      createdById: session.user.id,
-    },
-  });
-
-  return NextResponse.json(ticket, { status: 201 });
 }
 
 export async function GET() {
