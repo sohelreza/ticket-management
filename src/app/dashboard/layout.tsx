@@ -53,7 +53,7 @@ export default function DashboardLayout({
                 href="/dashboard/tickets"
                 className={linkClass("/dashboard/tickets")}
               >
-                Tickets
+                {isAdmin || isAgent ? "Assigned" : "Tickets"}
               </Link>
               {(isAdmin || isAgent) && (
                 <Link
@@ -108,7 +108,7 @@ export default function DashboardLayout({
               className="block text-sm text-gray-600"
               onClick={() => setMenuOpen(false)}
             >
-              Tickets
+              {isAdmin || isAgent ? "Assigned" : "Tickets"}
             </Link>
             {(isAdmin || isAgent) && (
               <Link

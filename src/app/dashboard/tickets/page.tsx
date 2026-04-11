@@ -1,5 +1,6 @@
 "use client";
 
+import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 
 interface Ticket {
@@ -15,21 +16,27 @@ interface Ticket {
 }
 
 export default function TicketsPage() {
+  const { data: session } = useSession();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const isAgent = session?.user?.role === "AGENT";
+  const isAdmin = session?.user?.role === "ADMIN";
+
   const fetchTickets = async () => {
-    const res = await fetch("/api/tickets");
+    const url =
+      isAgent || isAdmin ? "/api/tickets?view=assigned" : "/api/tickets";
+    const res = await fetch(url);
     const data = await res.json();
     setTickets(data);
   };
 
   useEffect(() => {
-    fetchTickets();
-  }, []);
+    if (session) fetchTickets();
+  }, [session]);
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -78,10 +85,12 @@ export default function TicketsPage() {
     }
   };
 
+  const pageTitle = isAgent || isAdmin ? "My Assigned Tickets" : "My Tickets";
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">My Tickets</h1>
+        <h1 className="text-2xl font-bold">{pageTitle}</h1>
         <button
           onClick={() => setShowForm(!showForm)}
           className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition text-sm"
@@ -139,7 +148,11 @@ export default function TicketsPage() {
 
       <div className="space-y-3">
         {tickets.length === 0 && (
-          <p className="text-gray-500">No tickets yet.</p>
+          <p className="text-gray-500">
+            {isAgent || isAdmin
+              ? "No tickets assigned to you."
+              : "No tickets yet."}
+          </p>
         )}
         {tickets.map((ticket) => (
           <div

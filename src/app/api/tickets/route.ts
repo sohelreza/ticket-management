@@ -55,17 +55,26 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const isAdminOrAgent =
-    session.user.role === "ADMIN" || session.user.role === "AGENT";
+  const { searchParams } = new URL(req.url);
+  const view = searchParams.get("view");
+
+  let where = {};
+
+  if (session.user.role === "CUSTOMER") {
+    where = { createdById: session.user.id };
+  } else if (view === "assigned") {
+    where = { assignedToId: session.user.id };
+  }
+  // if no view param and admin/agent, show all
 
   const tickets = await prisma.ticket.findMany({
-    where: isAdminOrAgent ? {} : { createdById: session.user.id },
+    where,
     include: {
       createdBy: { select: { name: true, email: true } },
       assignedTo: { select: { name: true, email: true } },
