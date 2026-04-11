@@ -2,8 +2,8 @@
 
 import { signOut, useSession } from "next-auth/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 export default function DashboardLayout({
   children,
@@ -12,6 +12,8 @@ export default function DashboardLayout({
 }>) {
   const { data: session, status } = useSession();
   const router = useRouter();
+  const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -32,6 +34,9 @@ export default function DashboardLayout({
   const isAdmin = session.user.role === "ADMIN";
   const isAgent = session.user.role === "AGENT";
 
+  const linkClass = (href: string) =>
+    `text-sm ${pathname === href ? "text-blue-600 font-medium" : "text-gray-600 hover:text-gray-900"}`;
+
   return (
     <div className="min-h-screen bg-gray-50">
       <nav className="bg-white border-b border-gray-200">
@@ -40,32 +45,40 @@ export default function DashboardLayout({
             <Link href="/dashboard" className="text-lg font-bold text-gray-900">
               TicketFlow
             </Link>
-            <Link
-              href="/dashboard/tickets"
-              className="text-sm text-gray-600 hover:text-gray-900"
-            >
-              Tickets
-            </Link>
-            {(isAdmin || isAgent) && (
-              <Link
-                href="/dashboard/tickets/all"
-                className="text-sm text-gray-600 hover:text-gray-900"
-              >
-                All Tickets
+            <div className="hidden md:flex items-center gap-4">
+              <Link href="/dashboard" className={linkClass("/dashboard")}>
+                Dashboard
               </Link>
-            )}
-            {isAdmin && (
               <Link
-                href="/dashboard/users"
-                className="text-sm text-gray-600 hover:text-gray-900"
+                href="/dashboard/tickets"
+                className={linkClass("/dashboard/tickets")}
               >
-                Users
+                Tickets
               </Link>
-            )}
+              {(isAdmin || isAgent) && (
+                <Link
+                  href="/dashboard/tickets/all"
+                  className={linkClass("/dashboard/tickets/all")}
+                >
+                  All Tickets
+                </Link>
+              )}
+              {isAdmin && (
+                <Link
+                  href="/dashboard/users"
+                  className={linkClass("/dashboard/users")}
+                >
+                  Users
+                </Link>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="hidden md:flex items-center gap-4">
             <span className="text-sm text-gray-600">
-              {session.user.name} ({session.user.role})
+              {session.user.name}{" "}
+              <span className="text-xs text-gray-400">
+                ({session.user.role})
+              </span>
             </span>
             <button
               onClick={() => signOut({ callbackUrl: "/login" })}
@@ -74,7 +87,60 @@ export default function DashboardLayout({
               Sign Out
             </button>
           </div>
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="md:hidden text-gray-600 text-sm"
+          >
+            {menuOpen ? "Close" : "Menu"}
+          </button>
         </div>
+        {menuOpen && (
+          <div className="md:hidden border-t border-gray-100 px-4 py-3 space-y-2">
+            <Link
+              href="/dashboard"
+              className="block text-sm text-gray-600"
+              onClick={() => setMenuOpen(false)}
+            >
+              Dashboard
+            </Link>
+            <Link
+              href="/dashboard/tickets"
+              className="block text-sm text-gray-600"
+              onClick={() => setMenuOpen(false)}
+            >
+              Tickets
+            </Link>
+            {(isAdmin || isAgent) && (
+              <Link
+                href="/dashboard/tickets/all"
+                className="block text-sm text-gray-600"
+                onClick={() => setMenuOpen(false)}
+              >
+                All Tickets
+              </Link>
+            )}
+            {isAdmin && (
+              <Link
+                href="/dashboard/users"
+                className="block text-sm text-gray-600"
+                onClick={() => setMenuOpen(false)}
+              >
+                Users
+              </Link>
+            )}
+            <div className="pt-2 border-t border-gray-100">
+              <p className="text-xs text-gray-400 mb-2">
+                {session.user.name} ({session.user.role})
+              </p>
+              <button
+                onClick={() => signOut({ callbackUrl: "/login" })}
+                className="text-sm text-red-600"
+              >
+                Sign Out
+              </button>
+            </div>
+          </div>
+        )}
       </nav>
       <main className="max-w-7xl mx-auto px-4 py-6">{children}</main>
     </div>
