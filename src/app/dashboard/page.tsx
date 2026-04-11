@@ -1,5 +1,6 @@
 "use client";
 
+import Spinner from "@/components/Spinner";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 
@@ -15,12 +16,14 @@ interface Stats {
 export default function DashboardPage() {
   const { data: session } = useSession();
   const [stats, setStats] = useState<Stats | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetch("/api/stats")
       .then((res) => res.json())
       .then((data) => setStats(data))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   return (
@@ -29,7 +32,9 @@ export default function DashboardPage() {
         Welcome, {session?.user?.name}
       </h1>
 
-      {stats && (
+      {loading && <Spinner />}
+
+      {!loading && stats && (
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <div className="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
             <p className="text-sm text-gray-500">Total Tickets</p>

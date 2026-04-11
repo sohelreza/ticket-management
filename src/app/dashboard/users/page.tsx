@@ -1,5 +1,6 @@
 "use client";
 
+import Spinner from "@/components/Spinner";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -22,6 +23,7 @@ export default function UsersPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("CUSTOMER");
+  const [fetching, setFetching] = useState(true);
 
   useEffect(() => {
     if (session?.user?.role !== "ADMIN") {
@@ -37,6 +39,7 @@ export default function UsersPage() {
       const data = await res.json();
       setUsers(data);
     }
+    setFetching(false);
   };
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
@@ -165,52 +168,58 @@ export default function UsersPage() {
         </form>
       )}
 
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-        <table className="w-full">
-          <thead className="bg-gray-50 border-b border-gray-200">
-            <tr>
-              <th className="text-left px-4 py-3 text-sm font-medium text-gray-500">
-                Name
-              </th>
-              <th className="text-left px-4 py-3 text-sm font-medium text-gray-500">
-                Email
-              </th>
-              <th className="text-left px-4 py-3 text-sm font-medium text-gray-500">
-                Role
-              </th>
-              <th className="text-left px-4 py-3 text-sm font-medium text-gray-500">
-                Tickets
-              </th>
-              <th className="text-left px-4 py-3 text-sm font-medium text-gray-500">
-                Joined
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((user) => (
-              <tr key={user.id} className="border-b border-gray-100">
-                <td className="px-4 py-3 text-sm text-gray-900">{user.name}</td>
-                <td className="px-4 py-3 text-sm text-gray-600">
-                  {user.email}
-                </td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`text-xs px-2 py-1 rounded-full ${roleColor(user.role)}`}
-                  >
-                    {user.role}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-sm text-gray-600">
-                  {user._count.tickets}
-                </td>
-                <td className="px-4 py-3 text-sm text-gray-400">
-                  {new Date(user.createdAt).toLocaleDateString()}
-                </td>
+      {fetching && <Spinner />}
+
+      {!fetching && (
+        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-gray-50 border-b border-gray-200">
+              <tr>
+                <th className="text-left px-4 py-3 text-sm font-medium text-gray-500">
+                  Name
+                </th>
+                <th className="text-left px-4 py-3 text-sm font-medium text-gray-500">
+                  Email
+                </th>
+                <th className="text-left px-4 py-3 text-sm font-medium text-gray-500">
+                  Role
+                </th>
+                <th className="text-left px-4 py-3 text-sm font-medium text-gray-500">
+                  Tickets
+                </th>
+                <th className="text-left px-4 py-3 text-sm font-medium text-gray-500">
+                  Joined
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {users.map((user) => (
+                <tr key={user.id} className="border-b border-gray-100">
+                  <td className="px-4 py-3 text-sm text-gray-900">
+                    {user.name}
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-600">
+                    {user.email}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`text-xs px-2 py-1 rounded-full ${roleColor(user.role)}`}
+                    >
+                      {user.role}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-600">
+                    {user._count.tickets}
+                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-400">
+                    {new Date(user.createdAt).toLocaleDateString()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

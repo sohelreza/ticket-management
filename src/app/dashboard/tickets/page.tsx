@@ -1,5 +1,6 @@
 "use client";
 
+import Spinner from "@/components/Spinner";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 
@@ -22,6 +23,7 @@ export default function TicketsPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(true);
 
   const isAgent = session?.user?.role === "AGENT";
   const isAdmin = session?.user?.role === "ADMIN";
@@ -32,6 +34,7 @@ export default function TicketsPage() {
     const res = await fetch(url);
     const data = await res.json();
     setTickets(data);
+    setFetching(false);
   };
 
   useEffect(() => {
@@ -146,54 +149,58 @@ export default function TicketsPage() {
         </form>
       )}
 
-      <div className="space-y-3">
-        {tickets.length === 0 && (
-          <p className="text-gray-500">
-            {isAgent || isAdmin
-              ? "No tickets assigned to you."
-              : "No tickets yet."}
-          </p>
-        )}
-        {tickets.map((ticket) => (
-          <div
-            key={ticket.id}
-            className="bg-white p-4 rounded-lg shadow-sm border border-gray-200"
-          >
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="font-medium text-gray-900">{ticket.title}</h3>
-                <p className="text-sm text-gray-600 mt-1">
-                  {ticket.description}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <span
-                  className={`text-xs px-2 py-1 rounded-full ${statusColor(ticket.status)}`}
-                >
-                  {ticket.status}
-                </span>
-                <span
-                  className={`text-xs px-2 py-1 rounded-full ${priorityColor(ticket.priority)}`}
-                >
-                  {ticket.priority}
-                </span>
-                {ticket.category && (
-                  <span className="text-xs px-2 py-1 rounded-full bg-purple-100 text-purple-800">
-                    {ticket.category}
+      {fetching && <Spinner />}
+
+      {!fetching && (
+        <div className="space-y-3">
+          {tickets.length === 0 && (
+            <p className="text-gray-500">
+              {isAgent || isAdmin
+                ? "No tickets assigned to you."
+                : "No tickets yet."}
+            </p>
+          )}
+          {tickets.map((ticket) => (
+            <div
+              key={ticket.id}
+              className="bg-white p-4 rounded-lg shadow-sm border border-gray-200"
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="font-medium text-gray-900">{ticket.title}</h3>
+                  <p className="text-sm text-gray-600 mt-1">
+                    {ticket.description}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <span
+                    className={`text-xs px-2 py-1 rounded-full ${statusColor(ticket.status)}`}
+                  >
+                    {ticket.status}
                   </span>
+                  <span
+                    className={`text-xs px-2 py-1 rounded-full ${priorityColor(ticket.priority)}`}
+                  >
+                    {ticket.priority}
+                  </span>
+                  {ticket.category && (
+                    <span className="text-xs px-2 py-1 rounded-full bg-purple-100 text-purple-800">
+                      {ticket.category}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="mt-3 text-xs text-gray-400 flex gap-4">
+                <span>By: {ticket.createdBy.name}</span>
+                {ticket.assignedTo && (
+                  <span>Assigned: {ticket.assignedTo.name}</span>
                 )}
+                <span>{new Date(ticket.createdAt).toLocaleDateString()}</span>
               </div>
             </div>
-            <div className="mt-3 text-xs text-gray-400 flex gap-4">
-              <span>By: {ticket.createdBy.name}</span>
-              {ticket.assignedTo && (
-                <span>Assigned: {ticket.assignedTo.name}</span>
-              )}
-              <span>{new Date(ticket.createdAt).toLocaleDateString()}</span>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

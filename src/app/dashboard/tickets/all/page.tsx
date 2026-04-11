@@ -1,5 +1,6 @@
 "use client";
 
+import Spinner from "@/components/Spinner";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -30,6 +31,7 @@ export default function AllTicketsPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [filterStatus, setFilterStatus] = useState("");
+  const [fetching, setFetching] = useState(true);
 
   useEffect(() => {
     if (session?.user?.role !== "ADMIN" && session?.user?.role !== "AGENT") {
@@ -43,6 +45,7 @@ export default function AllTicketsPage() {
   const fetchTickets = async () => {
     const res = await fetch("/api/tickets");
     if (res.ok) setTickets(await res.json());
+    setFetching(false);
   };
 
   const fetchAgents = async () => {
@@ -119,92 +122,96 @@ export default function AllTicketsPage() {
         </select>
       </div>
 
-      <div className="space-y-3">
-        {filtered.length === 0 && (
-          <p className="text-gray-500">No tickets found.</p>
-        )}
-        {filtered.map((ticket) => (
-          <div
-            key={ticket.id}
-            className="bg-white p-4 rounded-lg shadow-sm border border-gray-200"
-          >
-            <div className="flex items-start justify-between mb-3">
-              <div>
-                <h3 className="font-medium text-gray-900">{ticket.title}</h3>
-                <p className="text-sm text-gray-600 mt-1">
-                  {ticket.description}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <span
-                  className={`text-xs px-2 py-1 rounded-full ${statusColor(ticket.status)}`}
-                >
-                  {ticket.status}
-                </span>
-                <span
-                  className={`text-xs px-2 py-1 rounded-full ${priorityColor(ticket.priority)}`}
-                >
-                  {ticket.priority}
-                </span>
-                {ticket.category && (
-                  <span className="text-xs px-2 py-1 rounded-full bg-purple-100 text-purple-800">
-                    {ticket.category}
+      {fetching && <Spinner />}
+
+      {!fetching && (
+        <div className="space-y-3">
+          {filtered.length === 0 && (
+            <p className="text-gray-500">No tickets found.</p>
+          )}
+          {filtered.map((ticket) => (
+            <div
+              key={ticket.id}
+              className="bg-white p-4 rounded-lg shadow-sm border border-gray-200"
+            >
+              <div className="flex items-start justify-between mb-3">
+                <div>
+                  <h3 className="font-medium text-gray-900">{ticket.title}</h3>
+                  <p className="text-sm text-gray-600 mt-1">
+                    {ticket.description}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <span
+                    className={`text-xs px-2 py-1 rounded-full ${statusColor(ticket.status)}`}
+                  >
+                    {ticket.status}
                   </span>
-                )}
+                  <span
+                    className={`text-xs px-2 py-1 rounded-full ${priorityColor(ticket.priority)}`}
+                  >
+                    {ticket.priority}
+                  </span>
+                  {ticket.category && (
+                    <span className="text-xs px-2 py-1 rounded-full bg-purple-100 text-purple-800">
+                      {ticket.category}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4 mt-3 pt-3 border-t border-gray-100">
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor={`status-${ticket.id}`}
+                    className="text-xs text-gray-500"
+                  >
+                    Status:
+                  </label>
+                  <select
+                    id={`status-${ticket.id}`}
+                    value={ticket.status}
+                    onChange={(e) => updateStatus(ticket.id, e.target.value)}
+                    className="text-xs border border-gray-300 rounded px-2 py-1"
+                  >
+                    <option value="OPEN">Open</option>
+                    <option value="IN_PROGRESS">In Progress</option>
+                    <option value="RESOLVED">Resolved</option>
+                    <option value="CLOSED">Closed</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor={`assign-${ticket.id}`}
+                    className="text-xs text-gray-500"
+                  >
+                    Assign:
+                  </label>
+                  <select
+                    id={`assign-${ticket.id}`}
+                    value={ticket.assignedToId || ""}
+                    onChange={(e) => assignTicket(ticket.id, e.target.value)}
+                    className="text-xs border border-gray-300 rounded px-2 py-1"
+                  >
+                    <option value="">Unassigned</option>
+                    {agents.map((agent) => (
+                      <option key={agent.id} value={agent.id}>
+                        {agent.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="text-xs text-gray-400 ml-auto flex gap-4">
+                  <span>By: {ticket.createdBy.name}</span>
+                  <span>{new Date(ticket.createdAt).toLocaleDateString()}</span>
+                </div>
               </div>
             </div>
-
-            <div className="flex items-center gap-4 mt-3 pt-3 border-t border-gray-100">
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor={`status-${ticket.id}`}
-                  className="text-xs text-gray-500"
-                >
-                  Status:
-                </label>
-                <select
-                  id={`status-${ticket.id}`}
-                  value={ticket.status}
-                  onChange={(e) => updateStatus(ticket.id, e.target.value)}
-                  className="text-xs border border-gray-300 rounded px-2 py-1"
-                >
-                  <option value="OPEN">Open</option>
-                  <option value="IN_PROGRESS">In Progress</option>
-                  <option value="RESOLVED">Resolved</option>
-                  <option value="CLOSED">Closed</option>
-                </select>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor={`assign-${ticket.id}`}
-                  className="text-xs text-gray-500"
-                >
-                  Assign:
-                </label>
-                <select
-                  id={`assign-${ticket.id}`}
-                  value={ticket.assignedToId || ""}
-                  onChange={(e) => assignTicket(ticket.id, e.target.value)}
-                  className="text-xs border border-gray-300 rounded px-2 py-1"
-                >
-                  <option value="">Unassigned</option>
-                  {agents.map((agent) => (
-                    <option key={agent.id} value={agent.id}>
-                      {agent.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="text-xs text-gray-400 ml-auto flex gap-4">
-                <span>By: {ticket.createdBy.name}</span>
-                <span>{new Date(ticket.createdAt).toLocaleDateString()}</span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
