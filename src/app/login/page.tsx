@@ -8,11 +8,13 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
+    setLoading(true);
 
     const res = await signIn("credentials", {
       email,
@@ -22,6 +24,7 @@ export default function LoginPage() {
 
     if (res?.error) {
       setError("Invalid email or password");
+      setLoading(false);
     } else {
       router.push("/dashboard");
     }
@@ -69,9 +72,13 @@ export default function LoginPage() {
           </div>
           <button
             type="submit"
-            className="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition"
+            disabled={loading}
+            className="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            Sign In
+            {loading && (
+              <div className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+            )}
+            {loading ? "Signing in..." : "Sign In"}
           </button>
         </form>
         <div className="mt-6 text-sm text-gray-500">
