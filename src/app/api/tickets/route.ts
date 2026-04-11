@@ -1,3 +1,4 @@
+import { classifyTicket } from "@/lib/ai";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
@@ -19,10 +20,15 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // AI classification
+  const { category, priority } = await classifyTicket(title, description);
+
   const ticket = await prisma.ticket.create({
     data: {
       title,
       description,
+      category,
+      priority: priority as "LOW" | "MEDIUM" | "HIGH" | "URGENT",
       createdById: session.user.id,
     },
   });
